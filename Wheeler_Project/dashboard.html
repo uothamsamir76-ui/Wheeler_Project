@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DOMIQ – User Dashboard</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('domiq-theme-pref');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch(e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --db-bg: #F1F5F9;
+      --db-card: #FFFFFF;
+      --db-text: #0F172A;
+      --db-muted: #64748B;
+      --db-border: #E2E8F0;
+      --db-accent: #20C9C3;
+      --db-blue: #1677FF;
+    }
+    :root[data-theme="dark"] {
+      --db-bg: #060E18;
+      --db-card: #0B1120;
+      --db-text: #F8FAFC;
+      --db-muted: #94A3B8;
+      --db-border: #1E293B;
+    }
+    body.db-body { margin: 0; background: var(--db-bg); color: var(--db-text); font-family: var(--font-family); }
+    .db-layout { display: flex; min-height: 100vh; }
+
+    .db-sidebar { width: 240px; background: var(--db-card); border-right: 1px solid var(--db-border); padding: 20px 16px; display: flex; flex-direction: column; gap: 24px; }
+    .db-nav { display: flex; flex-direction: column; gap: 6px; }
+    .db-nav a { display: block; padding: 11px 14px; border-radius: 10px; color: var(--db-muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .db-nav a:hover { background: var(--db-bg); color: var(--db-text); }
+    .db-nav a.active { background: var(--db-blue); color: #fff; }
+    .db-logout { margin-top: auto; }
+
+    .db-main { flex: 1; padding: 28px 32px; }
+    .db-topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
+    .db-title { margin: 0; font-size: 26px; }
+    .db-subtitle { margin: 4px 0 0; color: var(--db-muted); font-size: 14px; }
+
+    .db-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .db-card { background: var(--db-card); border: 1px solid var(--db-border); border-radius: 16px; padding: 20px; min-height: 160px; }
+    .db-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .db-card .db-hint { color: var(--db-muted); font-size: 13px; margin: 0 0 14px; }
+    .db-placeholder { border: 2px dashed var(--db-border); border-radius: 12px; padding: 18px; text-align: center; color: var(--db-muted); font-size: 13px; }
+
+    .db-device { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--db-border); }
+    .db-device:last-child { border-bottom: none; }
+    .db-device-name { font-weight: 600; font-size: 14px; }
+    .db-device-state { font-size: 12px; color: var(--db-muted); }
+
+    .db-switch { position: relative; width: 46px; height: 26px; }
+    .db-switch input { opacity: 0; width: 0; height: 0; }
+    .db-slider { position: absolute; inset: 0; background: #B8C4D6; border-radius: 26px; cursor: pointer; transition: .2s; }
+    .db-slider::before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    .db-switch input:checked + .db-slider { background: var(--db-accent); }
+    .db-switch input:checked + .db-slider::before { transform: translateX(20px); }
+
+    /* Sensor overview (SRS 10) */
+    .db-sensor { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--db-border); }
+    .db-sensor:last-child { border-bottom: none; }
+    .db-sensor-name { font-weight: 600; font-size: 14px; }
+    .db-sensor-reading { font-size: 13px; color: var(--db-text); margin-top: 2px; }
+    .db-sensor-time { font-size: 11px; color: var(--db-muted); margin-top: 2px; }
+    .db-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 9999px; white-space: nowrap; }
+    .db-chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .db-chip.online { color: var(--security-green); background: var(--security-green-bg); }
+    .db-chip.offline { color: var(--danger-red); background: rgba(239, 68, 68, 0.12); }
+
+    @media (max-width: 760px) {
+      .db-layout { flex-direction: column; }
+      .db-sidebar { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; }
+      .db-nav { flex-direction: row; flex-wrap: wrap; }
+      .db-logout { margin-top: 0; }
+      .db-main { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body class="db-body">
+  <div class="db-layout">
+
+    <aside class="db-sidebar">
+      <a href="dashboard.html" class="brand-logo" aria-label="DOMIQ Dashboard">
+        <div class="logo-icon-box">
+          <svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/></svg>
+        </div>
+        <div class="brand-title-wrap">
+          <span class="brand-name">DOMIQ</span>
+          <span class="brand-tagline">SMART HOME</span>
+        </div>
+      </a>
+
+      <nav class="db-nav" aria-label="Main navigation">
+        <a href="dashboard.html" class="active">Home</a>
+        <a href="#sensors">Sensors</a>
+        <a href="#alerts">Alerts</a>
+        <a href="#devices">Devices</a>
+        <a href="#settings">Settings</a>
+      </nav>
+
+      <a href="login.html" class="db-logout link-blue">Sign out</a>
+    </aside>
+
+    <main class="db-main">
+      <div class="db-topbar">
+        <div>
+          <h1 class="db-title">User Dashboard</h1>
+          <p class="db-subtitle">Monitor and manage your smart home from one place.</p>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span>Dark</span>
+        </button>
+      </div>
+
+      <div class="db-grid">
+
+        <section class="db-card" id="sensors">
+          <h3>Sensors</h3>
+          <p class="db-hint">Operational status and latest readings.</p>
+          <div id="sensor-overview-slot"></div>
+        </section>
+
+        <section class="db-card" id="alerts">
+          <h3>Alerts</h3>
+          <p class="db-hint">Hazards and unusual activity.</p>
+          <div class="db-placeholder" id="security-notifications-slot">Security Notifications will appear here</div>
+        </section>
+
+        <section class="db-card" id="devices">
+          <h3>Devices</h3>
+          <p class="db-hint">Turn your connected devices on or off.</p>
+
+          <div class="db-device">
+            <div>
+              <div class="db-device-name">Smart Lock</div>
+              <div class="db-device-state" data-state-for="lock">Locked</div>
+            </div>
+            <label class="db-switch">
+              <input type="checkbox" data-device="lock" data-on="Unlocked" data-off="Locked" />
+              <span class="db-slider"></span>
+            </label>
+          </div>
+
+          <div class="db-device">
+            <div>
+              <div class="db-device-name">Living Room Light</div>
+              <div class="db-device-state" data-state-for="light">Off</div>
+            </div>
+            <label class="db-switch">
+              <input type="checkbox" data-device="light" data-on="On" data-off="Off" />
+              <span class="db-slider"></span>
+            </label>
+          </div>
+
+          <div class="db-device">
+            <div>
+              <div class="db-device-name">Alarm System</div>
+              <div class="db-device-state" data-state-for="alarm">Off</div>
+            </div>
+            <label class="db-switch">
+              <input type="checkbox" data-device="alarm" data-on="Armed" data-off="Off" />
+              <span class="db-slider"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="db-card" id="settings">
+          <h3>System Overview</h3>
+          <p class="db-hint">Summary of devices, sensors and security events.</p>
+          <div class="db-placeholder" id="system-overview-slot">System Overview will appear here</div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+      // Sensor Overview (SRS 10): status + latest reading + time
+      var sensors = [
+        { name: 'Smoke Detector', online: true,  reading: 'Clear (12 ppm)',     minsAgo: 1 },
+        { name: 'Gas Sensor',     online: true,  reading: 'Normal (4 ppm)',     minsAgo: 2 },
+        { name: 'Motion Sensor',  online: true,  reading: 'No motion detected', minsAgo: 5 },
+        { name: 'Door Sensor',    online: false, reading: 'No data',            minsAgo: 47 }
+      ];
+      var slot = document.getElementById('sensor-overview-slot');
+      if (slot) {
+        slot.innerHTML = sensors.map(function (x) {
+          var t = new Date(Date.now() - x.minsAgo * 60000)
+                    .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          return '<div class="db-sensor">' +
+                   '<div>' +
+                     '<div class="db-sensor-name">' + x.name + '</div>' +
+                     '<div class="db-sensor-reading">' + x.reading + '</div>' +
+                     '<div class="db-sensor-time">Last update: ' + t + '</div>' +
+                   '</div>' +
+                   '<span class="db-chip ' + (x.online ? 'online' : 'offline') + '">' +
+                     (x.online ? 'Online' : 'Offline') + '</span>' +
+                 '</div>';
+        }).join('');
+      }
+
+      // Device switches (SRS 9)
+      var switches = document.querySelectorAll('input[data-device]');
+      switches.forEach(function (sw) {
+        sw.addEventListener('change', function () {
+          var name = sw.getAttribute('data-device');
+          var label = document.querySelector('[data-state-for="' + name + '"]');
+          var text = sw.checked ? sw.getAttribute('data-on') : sw.getAttribute('data-off');
+          if (label) label.textContent = text;
+          window.DOMIQ.showToast(name + ': ' + text, 'success', 1800);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
