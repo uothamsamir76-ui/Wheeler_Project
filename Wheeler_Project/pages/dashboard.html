@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>DOMIQ – Smart Home Dashboard</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+  <link rel="stylesheet" href="../assets/css/dashboard.css" />
+  <!-- Fast Theme Initialization to prevent flash of wrong theme -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('domiq-theme-pref');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="dashboard-body">
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <!-- TOP APPLICATION BAR: LOGO + INLINE TOP SUB-NAV + ACTION ICONS ON ONE LEVEL -->
+  <header class="dash-topbar">
+    <div class="dash-topbar-left">
+      <button
+        type="button"
+        class="sidebar-toggle-btn"
+        id="sidebarToggleBtn"
+        aria-label="Toggle navigation sidebar"
+        aria-expanded="true"
+        aria-controls="leftSidebar"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="9" y1="3" x2="9" y2="21"></line>
+        </svg>
+      </button>
+
+      <a href="dashboard.html" class="brand-logo" aria-label="DOMIQ Home">
+        <div class="logo-icon-box">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z"/>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <span class="brand-name">DOMIQ</span>
+          <span class="brand-tagline">SMART HOME</span>
+        </div>
+      </a>
+    </div>
+
+    <!-- INLINE HOME SUB-NAVIGATION ON THE SAME LEVEL AS TOPBAR ICONS -->
+    <nav class="topbar-subnav" id="homeSubnavPanel" data-open="true" aria-label="Home sections">
+      <ul class="topbar-subnav-list" id="subnavList">
+        <li>
+          <button type="button" class="subnav-item is-active" data-section="dashboard" aria-current="page">Dashboard</button>
+        </li>
+        <li>
+          <button type="button" class="subnav-item" data-section="sensors">Sensors</button>
+        </li>
+        <li>
+          <button type="button" class="subnav-item" data-section="sensor-details">Sensor Details</button>
+        </li>
+        <li>
+          <button type="button" class="subnav-item" data-section="alerts">
+            Alerts
+            <span class="subnav-count-pill" id="alertsNavBadge">2</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="subnav-item" data-section="access-control">Access Control</button>
+        </li>
+        <li>
+          <button type="button" class="subnav-item" data-section="smart-lock">Smart Lock</button>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="dash-topbar-actions">
+      <button type="button" class="icon-action-btn cart-btn" id="cartBtn" aria-label="Shopping cart, 1 item">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="9" cy="21" r="1"></circle>
+          <circle cx="20" cy="21" r="1"></circle>
+          <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+        </svg>
+        <span class="cart-badge" id="cartBadge">1</span>
+      </button>
+
+      <!-- Theme Toggle Pill Button (wired to js/utils.js) -->
+      <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle theme">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span>Dark</span>
+      </button>
+
+      <!-- User Profile Button (far right: opens User Profile Page) -->
+      <button
+        type="button"
+        class="user-avatar-btn"
+        id="userProfileBtn"
+        aria-label="Open user profile"
+        title="Profile &amp; Sensor Telemetry"
+      >
+        <img id="topbarAvatarImg" class="avatar-img" alt="" hidden />
+        <span id="userInitials">U</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- APP WORKSPACE SHELL: COLLAPSIBLE LEFT SIDEBAR + MAIN CONTENT -->
+  <div class="dash-shell" id="dashShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- COLLAPSIBLE VERTICAL SLIDING SIDEBAR (LEFT) -->
+    <aside class="dash-sidebar" id="leftSidebar" aria-label="Sidebar navigation">
+      <div class="sidebar-header">
+        <span class="sidebar-section-label">NAVIGATION</span>
+        <button
+          type="button"
+          class="sidebar-close-btn"
+          id="sidebarCloseBtn"
+          aria-label="Collapse sidebar"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Primary">
+        <ul class="sidebar-nav-list">
+          <li>
+            <button
+              type="button"
+              class="sidebar-nav-item is-active"
+              id="navHomeBtn"
+              data-primary="home"
+              aria-expanded="true"
+              aria-controls="homeSubnavPanel"
+            >
+              <span class="sidebar-item-left">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                  <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                </svg>
+                <span>Home</span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              class="sidebar-nav-item"
+              id="navShopBtn"
+              data-primary="shop"
+            >
+              <span class="sidebar-item-left">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                  <line x1="3" y1="6" x2="21" y2="6"></line>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+                <span>Shop</span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              class="sidebar-nav-item"
+              id="navSettingsBtn"
+              data-primary="settings"
+            >
+              <span class="sidebar-item-left">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Settings</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-user-card" id="sidebarProfileBtn">
+          <div class="user-avatar-btn avatar-sm" id="sidebarAvatarBox">
+            <img id="sidebarAvatarImg" class="avatar-img" alt="" hidden />
+            <span id="sidebarUserInitials">U</span>
+          </div>
+          <div class="sidebar-home-pill-text">
+            <strong id="sidebarUserName">User</strong>
+            <span id="sidebarUserEmail">user@domiq.io</span>
+          </div>
+        </button>
+
+        <button type="button" class="sidebar-logout-btn" id="sidebarLogoutBtn">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span>Log out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT COLUMN -->
+    <div class="dash-main-column">
+      <main class="dash-main" id="main-content" tabindex="-1">
+
+        <!-- ================================================================
+             06 – VIEW 1: DASHBOARD
+             ================================================================ -->
+        <section class="dash-view" id="view-dashboard" data-view="dashboard">
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting" id="dashGreeting">GOOD MORNING</span>
+              <h1 class="dash-title">Your home is protected</h1>
+              <p class="dash-subtitle">Here's what's happening across your home today.</p>
+            </div>
+
+            <button type="button" class="btn-manage-devices" id="manageDevicesBtn">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                <line x1="12" y1="20" x2="12.01" y2="20"></line>
+              </svg>
+              <span>Manage devices</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Home status</span>
+              <strong class="kpi-value">Protected</strong>
+              <span class="kpi-meta">All systems operational</span>
+            </article>
+
+            <article class="kpi-card kpi-blue">
+              <span class="kpi-label">Active sensors</span>
+              <strong class="kpi-value">05</strong>
+              <span class="kpi-meta">Across your home</span>
+            </article>
+
+            <article class="kpi-card kpi-amber">
+              <span class="kpi-label">Security alerts</span>
+              <strong class="kpi-value" id="dashAlertsCount">02</strong>
+              <span class="kpi-meta" id="dashAlertsMeta">2 need attention</span>
+            </article>
+
+            <article class="kpi-card kpi-teal">
+              <span class="kpi-label">Access members</span>
+              <strong class="kpi-value" id="dashMembersCount">04</strong>
+              <span class="kpi-meta">Authorized people</span>
+            </article>
+          </div>
+
+          <div class="dash-content-grid">
+            <section class="panel-card" aria-labelledby="homeOverviewHeading">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title" id="homeOverviewHeading">Home overview</h2>
+                  <p class="panel-card-subtitle">Live status from your most important rooms.</p>
+                </div>
+                <button type="button" class="panel-link-btn" data-jump="sensors">
+                  <span>View all</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+
+              <ul class="room-list">
+                <li class="room-item">
+                  <div class="room-item-left">
+                    <div class="icon-badge icon-badge-blue">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="2"></circle>
+                        <path d="M16.24 7.76a6 6 0 0 1 0 8.49"></path>
+                        <path d="M7.76 16.24a6 6 0 0 1 0-8.49"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="room-name">Kitchen</div>
+                      <div class="room-state">Normal conditions · 14 ppm gas</div>
+                    </div>
+                  </div>
+                  <span class="status-pill status-pill-green"><span class="pill-dot"></span>Online</span>
+                </li>
+
+                <li class="room-item">
+                  <div class="room-item-left">
+                    <div class="icon-badge icon-badge-blue">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="2"></circle>
+                        <path d="M16.24 7.76a6 6 0 0 1 0 8.49"></path>
+                        <path d="M7.76 16.24a6 6 0 0 1 0-8.49"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                        <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="room-name">Living room</div>
+                      <div class="room-state">Normal conditions · Clear air</div>
+                    </div>
+                  </div>
+                  <span class="status-pill status-pill-green"><span class="pill-dot"></span>Online</span>
+                </li>
+
+                <li class="room-item">
+                  <div class="room-item-left">
+                    <div class="icon-badge icon-badge-blue">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                      </svg>
+                    </div>
+                    <div>
+                      <div class="room-name">Main entrance</div>
+                      <div class="room-state" id="dashEntranceState">Locked</div>
+                    </div>
+                  </div>
+                  <span class="status-pill status-pill-green" id="dashEntrancePill"><span class="pill-dot"></span>Secure</span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="panel-card" aria-labelledby="recentActivityHeading">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title" id="recentActivityHeading">Recent activity</h2>
+                  <p class="panel-card-subtitle">Latest events across your connected home.</p>
+                </div>
+              </div>
+
+              <ul class="activity-list">
+                <li class="activity-item">
+                  <div class="icon-badge icon-badge-green">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                      <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                  </div>
+                  <div class="activity-body">
+                    <div class="activity-title">System armed</div>
+                    <div class="activity-desc">Security mode changed to Away</div>
+                  </div>
+                  <span class="activity-time">8 min ago</span>
+                </li>
+
+                <li class="activity-item">
+                  <div class="icon-badge icon-badge-blue">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                  </div>
+                  <div class="activity-body">
+                    <div class="activity-title">Front door locked</div>
+                    <div class="activity-desc">Locked by <span class="js-user-fullname">User</span></div>
+                  </div>
+                  <span class="activity-time">24 min ago</span>
+                </li>
+
+                <li class="activity-item">
+                  <div class="icon-badge icon-badge-amber">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="2"></circle>
+                      <path d="M16.24 7.76a6 6 0 0 1 0 8.49"></path>
+                      <path d="M7.76 16.24a6 6 0 0 1 0-8.49"></path>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                      <path d="M4.93 19.07a10 10 0 0 1 0-14.14"></path>
+                    </svg>
+                  </div>
+                  <div class="activity-body">
+                    <div class="activity-title">Motion detected</div>
+                    <div class="activity-desc">Entrance sensor identified movement</div>
+                  </div>
+                  <span class="activity-time">1 hr ago</span>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             07 – VIEW 2: SENSORS MONITORING (5 ACTIVE SENSORS)
+             ================================================================ -->
+        <section class="dash-view" id="view-sensors" data-view="sensors" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">CONNECTED HOME</span>
+              <h1 class="dash-title">Sensors overview</h1>
+              <p class="dash-subtitle">Monitor every connected sensor across your home.</p>
+            </div>
+            <button type="button" class="btn-manage-devices" id="manageSensorsBtn">
+              <span>Manage sensors</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Gas sensor</span>
+              <strong class="kpi-value">Normal</strong>
+              <span class="kpi-meta">Kitchen · 14 ppm · Updated now</span>
+            </article>
+
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Smoke sensor</span>
+              <strong class="kpi-value">Normal</strong>
+              <span class="kpi-meta">Living room · 0.2%/m · Updated now</span>
+            </article>
+
+            <article class="kpi-card kpi-amber">
+              <span class="kpi-label">Motion sensor</span>
+              <strong class="kpi-value">Active</strong>
+              <span class="kpi-meta">Entrance · Movement detected</span>
+            </article>
+
+            <article class="kpi-card kpi-teal">
+              <span class="kpi-label">Contact &amp; window</span>
+              <strong class="kpi-value">Normal</strong>
+              <span class="kpi-meta">Garage &amp; Balcony · Closed</span>
+            </article>
+          </div>
+
+          <section class="panel-card section-gap" aria-labelledby="allSensorsHeading">
+            <div class="panel-card-header">
+              <div>
+                <h2 class="panel-card-title" id="allSensorsHeading">All installed sensors</h2>
+                <p class="panel-card-subtitle">Five devices are connected and reporting normally.</p>
+              </div>
+              <button type="button" class="panel-link-btn" id="toggleAllSensorsBtn">
+                <span id="toggleAllSensorsLabel">View all 5</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <div class="installed-sensors-grid" id="installedSensorsGrid"></div>
+
+            <div class="panel-inline-footer">
+              <div class="inline-footer-head">
+                <div>
+                  <h3 class="inline-subhead">Sensor status history</h3>
+                  <p class="panel-card-subtitle">No offline sensors or critical faults in the last 30 days.</p>
+                </div>
+                <span class="status-pill status-pill-green"><span class="pill-dot"></span>99.95% Uptime</span>
+              </div>
+              <div class="uptime-strip" aria-label="30-day sensor network uptime">
+                <div class="uptime-bar-track" aria-hidden="true">
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-warn"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                  <span class="uptime-seg is-ok"></span>
+                </div>
+                <div class="uptime-legend">
+                  <span>30 days ago</span>
+                  <span>All 5 sensors connected</span>
+                  <span>Today</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ================================================================
+             08 – VIEW 3: SENSOR DETAILS (REAL SMOOTH CHART + STATIC DATA)
+             ================================================================ -->
+        <section class="dash-view" id="view-sensor-details" data-view="sensor-details" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting" id="detailEyebrow">SENSOR / KITCHEN</span>
+              <h1 class="dash-title" id="detailTitle">Kitchen gas sensor</h1>
+              <p class="dash-subtitle" id="detailSubtitle">Live readings, device health and configuration.</p>
+            </div>
+            <button type="button" class="btn-manage-devices" data-jump="sensors">
+              <span>Back to sensors</span>
+            </button>
+          </div>
+
+          <div class="sensor-selector-bar" id="sensorSelectorBar" role="tablist" aria-label="Select sensor to inspect"></div>
+
+          <div class="kpi-grid kpi-grid-compact section-gap">
+            <article class="kpi-card kpi-green" id="detailStatusCard">
+              <span class="kpi-label">Current status</span>
+              <strong class="kpi-value" id="detailStatusValue">Normal</strong>
+              <span class="kpi-meta" id="detailStatusMeta">No gas detected</span>
+            </article>
+
+            <article class="kpi-card kpi-teal">
+              <span class="kpi-label">Battery level</span>
+              <strong class="kpi-value" id="detailBatteryValue">92%</strong>
+              <span class="kpi-meta" id="detailBatteryMeta">Battery healthy</span>
+            </article>
+
+            <article class="kpi-card kpi-blue">
+              <span class="kpi-label">Signal strength</span>
+              <strong class="kpi-value" id="detailSignalValue">Strong</strong>
+              <span class="kpi-meta" id="detailSignalMeta">Connected to hub (-44 dBm)</span>
+            </article>
+          </div>
+
+          <section class="panel-card section-gap" aria-labelledby="readingHistoryHeading">
+            <div class="panel-card-header">
+              <div>
+                <h2 class="panel-card-title" id="readingHistoryHeading">Reading history</h2>
+                <p class="panel-card-subtitle" id="detailChartSubtitle">Gas readings have remained in the normal range.</p>
+              </div>
+              <div class="chart-header-meta">
+                <span class="chart-live-pill" id="detailCurrentReadingPill">Current: 14 ppm</span>
+                <span class="chart-threshold-pill" id="detailThresholdPill">Limit: 50 ppm</span>
+              </div>
+            </div>
+
+            <div class="sensor-chart-container">
+              <div class="chart-tooltip" id="sensorChartTooltip" hidden>
+                <strong id="tooltipTime">12pm</strong>
+                <span id="tooltipValue">15 ppm</span>
+              </div>
+              <svg
+                id="sensorChartSvg"
+                class="sensor-chart-svg"
+                viewBox="0 0 760 250"
+                role="img"
+                aria-label="24-hour sensor reading history chart"
+              ></svg>
+            </div>
+          </section>
+
+          <div class="dash-content-grid">
+            <section class="panel-card" aria-labelledby="deviceInfoHeading">
+              <div class="panel-card-header panel-card-header-compact">
+                <div>
+                  <h2 class="panel-card-title" id="deviceInfoHeading">Device information</h2>
+                  <p class="panel-card-subtitle" id="detailDeviceModelLine">DOMIQ Sense Gas · Model DS-G2 · Firmware 4.2.1</p>
+                </div>
+              </div>
+
+              <dl class="device-specs-grid" id="detailSpecsGrid"></dl>
+            </section>
+
+            <section class="panel-card" aria-labelledby="sensorWarningsHeading">
+              <div class="panel-card-header panel-card-header-compact">
+                <div>
+                  <h2 class="panel-card-title" id="sensorWarningsHeading">Sensor warning messages</h2>
+                  <p class="panel-card-subtitle">Click any warning for full date, day, and details.</p>
+                </div>
+              </div>
+
+              <ul class="activity-list" id="detailWarningsList"></ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             09 – VIEW 4: SECURITY ALERTS (WITH POP-UP REVIEW MODAL)
+             ================================================================ -->
+        <section class="dash-view" id="view-alerts" data-view="alerts" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">SECURITY CENTER</span>
+              <h1 class="dash-title">Alerts &amp; notifications</h1>
+              <p class="dash-subtitle">Review security events and control how you're notified.</p>
+            </div>
+            <button type="button" class="btn-manage-devices" id="markAllReadBtn">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Mark all read</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid kpi-grid-compact section-gap">
+            <article class="kpi-card kpi-blue">
+              <span class="kpi-label">Total alerts</span>
+              <strong class="kpi-value" id="alertsTotalCount">12</strong>
+              <span class="kpi-meta">This month</span>
+            </article>
+
+            <article class="kpi-card kpi-amber">
+              <span class="kpi-label">Unread</span>
+              <strong class="kpi-value" id="alertsUnreadCount">02</strong>
+              <span class="kpi-meta" id="alertsUnreadMeta">Require review</span>
+            </article>
+
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Resolved</span>
+              <strong class="kpi-value" id="alertsResolvedCount">10</strong>
+              <span class="kpi-meta">Successfully reviewed</span>
+            </article>
+          </div>
+
+          <div class="dash-content-grid">
+            <section class="panel-card" aria-labelledby="recentAlertsHeading">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title" id="recentAlertsHeading">Recent alerts</h2>
+                  <p class="panel-card-subtitle">Click Review or Details to inspect timestamp &amp; full diagnostics.</p>
+                </div>
+                <div class="filter-chips-row" id="alertFilterChips">
+                  <button type="button" class="filter-chip is-active" data-filter="all">All</button>
+                  <button type="button" class="filter-chip" data-filter="unread">Needs review</button>
+                  <button type="button" class="filter-chip" data-filter="sensor">Sensors</button>
+                  <button type="button" class="filter-chip" data-filter="access">Access</button>
+                </div>
+              </div>
+
+              <ul class="alerts-feed-list" id="alertsFeedList"></ul>
+            </section>
+
+            <section class="panel-card" aria-labelledby="notifPrefsHeading">
+              <div class="panel-card-header panel-card-header-compact">
+                <div>
+                  <h2 class="panel-card-title" id="notifPrefsHeading">Notification preferences</h2>
+                  <p class="panel-card-subtitle">Control how critical &amp; warning alerts reach you.</p>
+                </div>
+              </div>
+
+              <div class="pref-toggles-list">
+                <label class="pref-toggle-row">
+                  <span>Critical &amp; motion pop-up alerts</span>
+                  <input type="checkbox" class="domiq-switch" checked />
+                </label>
+                <label class="pref-toggle-row">
+                  <span>Daily security summary digest</span>
+                  <input type="checkbox" class="domiq-switch" checked />
+                </label>
+                <label class="pref-toggle-row">
+                  <span>Low battery early reminders (&lt; 80%)</span>
+                  <input type="checkbox" class="domiq-switch" checked />
+                </label>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             10 – VIEW 5: ACCESS CONTROL
+             ================================================================ -->
+        <section class="dash-view" id="view-access-control" data-view="access-control" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">ACCESS MANAGEMENT</span>
+              <h1 class="dash-title">People &amp; access permissions</h1>
+              <p class="dash-subtitle">Manage household members, guests and secure entry.</p>
+            </div>
+            <button type="button" class="btn-manage-devices" id="inviteMemberBtn">
+              <span>Invite member</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid kpi-grid-compact section-gap">
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Authorized people</span>
+              <strong class="kpi-value" id="accessAuthorizedCount">04</strong>
+              <span class="kpi-meta">Active permissions</span>
+            </article>
+
+            <article class="kpi-card kpi-amber">
+              <span class="kpi-label">Pending invites</span>
+              <strong class="kpi-value" id="accessPendingCount">01</strong>
+              <span class="kpi-meta">Awaiting acceptance</span>
+            </article>
+
+            <article class="kpi-card kpi-blue">
+              <span class="kpi-label">Access events</span>
+              <strong class="kpi-value">28</strong>
+              <span class="kpi-meta">This week</span>
+            </article>
+          </div>
+
+          <section class="panel-card section-gap" id="inviteMemberPanel" hidden aria-labelledby="inviteMemberHeading">
+            <div class="panel-card-header panel-card-header-compact">
+              <div>
+                <h2 class="panel-card-title" id="inviteMemberHeading">Invite household or guest member</h2>
+                <p class="panel-card-subtitle">Grant instant smart lock and sensor access.</p>
+              </div>
+            </div>
+            <form class="invite-member-form" id="inviteMemberForm">
+              <div class="input-field-group">
+                <label class="field-label" for="inviteName">Member full name</label>
+                <input type="text" id="inviteName" class="custom-input" placeholder="e.g. Karim Adel" required />
+              </div>
+              <div class="input-field-group">
+                <label class="field-label" for="inviteRole">Access role</label>
+                <select id="inviteRole" class="custom-input">
+                  <option value="Family member">Family member (24/7)</option>
+                  <option value="Administrator">Administrator</option>
+                  <option value="Guest · Expires today">Guest (Temporary)</option>
+                </select>
+              </div>
+              <div class="invite-form-actions">
+                <button type="submit" class="btn-manage-devices">Send invite</button>
+                <button type="button" class="btn-outline-sm" id="cancelInviteBtn">Cancel</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel-card section-gap" aria-labelledby="householdHeading">
+            <div class="panel-card-header">
+              <div>
+                <h2 class="panel-card-title" id="householdHeading">Household members</h2>
+                <p class="panel-card-subtitle">Everyone who can access and manage this home.</p>
+              </div>
+            </div>
+
+            <ul class="room-list" id="householdMembersList"></ul>
+
+            <div class="panel-inline-footer two-col-inline-meta">
+              <div class="inline-meta-block">
+                <div class="inline-meta-head">
+                  <strong>Smart Lock</strong>
+                  <span class="status-pill status-pill-green" id="accessLockPill"><span class="pill-dot"></span>Secure</span>
+                </div>
+                <p class="panel-card-subtitle" id="accessLockSummary">Front door is locked and online.</p>
+                <button type="button" class="panel-link-btn" data-jump="smart-lock">
+                  <span>Open Smart Lock controls</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+
+              <div class="inline-meta-block">
+                <div class="inline-meta-head">
+                  <strong>Recent access activity</strong>
+                </div>
+                <p class="panel-card-subtitle"><span class="js-user-fullname">User</span> unlocked the front door today at 08:06.</p>
+                <span class="activity-time">Verified via Biometric · Auto-relock enabled</span>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ================================================================
+             VIEW 6: SMART LOCK
+             ================================================================ -->
+        <section class="dash-view" id="view-smart-lock" data-view="smart-lock" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">ENTRY SECURITY</span>
+              <h1 class="dash-title">Smart Lock</h1>
+              <p class="dash-subtitle">Control door locks, temporary access codes, and auto-lock rules.</p>
+            </div>
+            <button type="button" class="btn-manage-devices" id="generateGuestPinBtn">
+              <span>Generate guest PIN</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid kpi-grid-compact section-gap">
+            <article class="kpi-card kpi-green">
+              <span class="kpi-label">Main door status</span>
+              <strong class="kpi-value" id="smartLockKpiStatus">Locked</strong>
+              <span class="kpi-meta">Auto-lock after 30s</span>
+            </article>
+            <article class="kpi-card kpi-blue">
+              <span class="kpi-label">Active PIN codes</span>
+              <strong class="kpi-value" id="activePinsCount">04</strong>
+              <span class="kpi-meta">3 permanent · 1 guest</span>
+            </article>
+            <article class="kpi-card kpi-teal">
+              <span class="kpi-label">Lock battery</span>
+              <strong class="kpi-value">89%</strong>
+              <span class="kpi-meta">Estimated 9 months left</span>
+            </article>
+          </div>
+
+          <div class="subview-cards-grid section-gap">
+            <article class="panel-card">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title">Main Entrance Lock</h2>
+                  <p class="panel-card-subtitle">DOMIQ Touch Pro · PIN &amp; Biometric</p>
+                </div>
+                <span class="status-pill status-pill-green" id="mainLockStatusPill"><span class="pill-dot"></span>Locked</span>
+              </div>
+              <div class="lock-card-footer">
+                <span class="room-state">Last activity: 24 min ago</span>
+                <button type="button" class="btn-manage-devices" id="toggleMainLockBtn">
+                  <span>Unlock door</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title">Back Patio Lock</h2>
+                  <p class="panel-card-subtitle">DOMIQ Deadbolt S2 · Keypad</p>
+                </div>
+                <span class="status-pill status-pill-green" id="patioLockStatusPill"><span class="pill-dot"></span>Locked</span>
+              </div>
+              <div class="lock-card-footer">
+                <span class="room-state">Last activity: Yesterday, 22:10</span>
+                <button type="button" class="btn-outline-sm" id="togglePatioLockBtn">Unlock door</button>
+              </div>
+            </article>
+          </div>
+
+          <section class="panel-card" aria-labelledby="lockRulesHeading">
+            <h2 class="panel-card-title" id="lockRulesHeading">Security rules &amp; temporary PIN</h2>
+            <p class="panel-card-subtitle panel-sub-gap" id="guestPinDisplay">Active guest PIN: <strong>482910</strong> (expires today at 23:59)</p>
+            <div class="pref-toggles-list">
+              <label class="pref-toggle-row">
+                <span>Auto-lock 30 seconds after door closes</span>
+                <input type="checkbox" class="domiq-switch" checked />
+              </label>
+              <label class="pref-toggle-row">
+                <span>Tamper &amp; failed PIN alarm (after 3 attempts)</span>
+                <input type="checkbox" class="domiq-switch" checked />
+              </label>
+            </div>
+          </section>
+        </section>
+
+        <!-- ================================================================
+             VIEW 7: SHOP
+             ================================================================ -->
+        <section class="dash-view" id="view-shop" data-view="shop" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">DOMIQ HARDWARE STORE</span>
+              <h1 class="dash-title">Expand your smart home</h1>
+              <p class="dash-subtitle">Certified sensors, smart locks, and security hubs ready to pair.</p>
+            </div>
+          </div>
+
+          <div class="subview-cards-grid">
+            <article class="panel-card">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title">DOMIQ Motion Sensor Pro</h2>
+                  <p class="panel-card-subtitle">Instant alerts · 2-year battery</p>
+                </div>
+                <span class="status-pill status-pill-green">$49</span>
+              </div>
+              <button type="button" class="btn-manage-devices shop-add-btn" data-product="DOMIQ Motion Sensor Pro">
+                <span>Add to cart</span>
+              </button>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title">DOMIQ Smart Lock Touch</h2>
+                  <p class="panel-card-subtitle">Fingerprint + NFC + Auto-lock</p>
+                </div>
+                <span class="status-pill status-pill-green">$189</span>
+              </div>
+              <button type="button" class="btn-manage-devices shop-add-btn" data-product="DOMIQ Smart Lock Touch">
+                <span>Add to cart</span>
+              </button>
+            </article>
+
+            <article class="panel-card">
+              <div class="panel-card-header">
+                <div>
+                  <h2 class="panel-card-title">DOMIQ Sense Gas &amp; Smoke Kit</h2>
+                  <p class="panel-card-subtitle">Dual-sensor protection · Zigbee 3.0</p>
+                </div>
+                <span class="status-pill status-pill-green">$89</span>
+              </div>
+              <button type="button" class="btn-manage-devices shop-add-btn" data-product="DOMIQ Sense Gas &amp; Smoke Kit">
+                <span>Add to cart</span>
+              </button>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             VIEW 8: USER PROFILE PAGE (NO SIGN OUT, EDIT BUTTON INSIDE DATA CARD)
+             ================================================================ -->
+        <section class="dash-view" id="view-profile" data-view="profile" hidden>
+          <div class="dash-hero-row">
+            <div class="dash-hero-text">
+              <span class="eyebrow-badge dash-greeting">ACCOUNT &amp; SENSOR DIAGNOSTICS</span>
+              <h1 class="dash-title" id="profileHeroName">User Profile</h1>
+              <p class="dash-subtitle">Manage your personal details, photo, sensor energy consumption, and warning logs.</p>
+            </div>
+          </div>
+
+          <!-- Personal Information + Photo + Edit Button inside the same User Data Box -->
+          <section class="panel-card section-gap" aria-labelledby="profileDetailsHeading">
+            <div class="profile-card-layout">
+              <div class="profile-photo-column">
+                <div class="profile-avatar-xl" id="profileAvatarPreview">
+                  <img id="profilePhotoImg" class="avatar-img" alt="User profile photo" hidden />
+                  <span id="profileInitialsXl">U</span>
+                </div>
+                <input type="file" id="profilePhotoInput" accept="image/*" hidden />
+                <div class="profile-photo-actions">
+                  <button type="button" class="btn-outline-sm" id="uploadPhotoBtn">Upload photo</button>
+                  <button type="button" class="btn-text-danger" id="removePhotoBtn" hidden>Remove photo</button>
+                </div>
+                <span class="room-state">JPG, PNG or WebP</span>
+              </div>
+
+              <form class="profile-info-form" id="profileInfoForm">
+                <div class="panel-card-header panel-card-header-compact">
+                  <div>
+                    <h2 class="panel-card-title" id="profileDetailsHeading">Personal information</h2>
+                    <p class="panel-card-subtitle">All your profile and household contact details.</p>
+                  </div>
+
+                  <div class="profile-box-actions">
+                    <span class="status-pill status-pill-green"><span class="pill-dot"></span>Verified</span>
+                    <button type="button" class="btn-manage-devices btn-sm-cta" id="toggleEditProfileBtn">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                      </svg>
+                      <span id="toggleEditProfileLabel">Edit profile</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="profile-fields-grid">
+                  <div class="input-field-group">
+                    <label class="field-label" for="profFullName">Full name</label>
+                    <input type="text" id="profFullName" class="custom-input profile-input" disabled required />
+                  </div>
+
+                  <div class="input-field-group">
+                    <label class="field-label" for="profEmail">Email address</label>
+                    <input type="email" id="profEmail" class="custom-input profile-input" disabled required />
+                  </div>
+
+                  <div class="input-field-group">
+                    <label class="field-label" for="profPhone">Phone number</label>
+                    <input type="tel" id="profPhone" class="custom-input profile-input" placeholder="+20 100 000 0000" disabled />
+                  </div>
+
+                  <div class="input-field-group">
+                    <label class="field-label" for="profCity">City &amp; Country</label>
+                    <input type="text" id="profCity" class="custom-input profile-input" placeholder="e.g. Cairo, Egypt" disabled />
+                  </div>
+
+                  <div class="input-field-group">
+                    <label class="field-label" for="profRole">Account role</label>
+                    <input type="text" id="profRole" class="custom-input profile-input" placeholder="Home owner" disabled />
+                  </div>
+
+                  <div class="input-field-group">
+                    <label class="field-label" for="profEmergency">Emergency contact</label>
+                    <input type="text" id="profEmergency" class="custom-input profile-input" placeholder="Name &amp; phone number" disabled />
+                  </div>
+
+                  <div class="input-field-group profile-field-wide">
+                    <label class="field-label" for="profAddress">Home address</label>
+                    <input type="text" id="profAddress" class="custom-input profile-input" placeholder="Street, building, apartment number" disabled />
+                  </div>
+
+                  <div class="input-field-group profile-field-wide">
+                    <label class="field-label" for="profNotes">Home security notes</label>
+                    <input type="text" id="profNotes" class="custom-input profile-input" placeholder="Gate code instructions, quiet hours, or pet notes" disabled />
+                  </div>
+                </div>
+
+                <div class="profile-save-bar" id="profileSaveBar" hidden>
+                  <button type="submit" class="btn-manage-devices">Save changes</button>
+                  <button type="button" class="btn-outline-sm" id="cancelEditProfileBtn">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- Sensor Consumption & Status Overview Table -->
+          <section class="panel-card section-gap" aria-labelledby="profileConsumptionHeading">
+            <div class="panel-card-header">
+              <div>
+                <h2 class="panel-card-title" id="profileConsumptionHeading">Sensor energy consumption &amp; status</h2>
+                <p class="panel-card-subtitle">Real-time power draw, daily energy usage, and live status for every installed sensor.</p>
+              </div>
+              <span class="chart-live-pill" id="totalDailyConsumptionPill">Total: 0.102 kWh/day</span>
+            </div>
+
+            <div class="table-scroll-wrap">
+              <table class="sensor-consumption-table">
+                <caption class="visually-hidden">Per-sensor energy consumption, battery level, and live status</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Sensor</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Power Draw</th>
+                    <th scope="col">Daily Consumption</th>
+                    <th scope="col">Battery</th>
+                    <th scope="col">Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="profileConsumptionBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- All Sensor Warning Messages Log -->
+          <section class="panel-card" aria-labelledby="profileWarningsHeading">
+            <div class="panel-card-header">
+              <div>
+                <h2 class="panel-card-title" id="profileWarningsHeading">All sensor warning messages</h2>
+                <p class="panel-card-subtitle">Click any warning message to open full date, day, time, and diagnostic details.</p>
+              </div>
+              <div class="warnings-filter-controls">
+                <label class="visually-hidden" for="profileWarningSensorFilter">Filter warnings by sensor</label>
+                <select id="profileWarningSensorFilter" class="custom-select-sm">
+                  <option value="all">All sensors</option>
+                </select>
+              </div>
+            </div>
+
+            <ul class="alerts-feed-list" id="profileWarningsFeed"></ul>
+          </section>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- CENTERED ALERT / WARNING DETAIL POP-UP DIALOG -->
+  <dialog id="alertDetailDialog" class="domiq-modal-dialog" closedby="any" aria-labelledby="alertModalTitle">
+    <div class="modal-dialog-inner">
+      <div class="modal-dialog-header">
+        <div class="modal-header-left">
+          <span class="status-pill status-pill-amber" id="alertModalBadge"><span class="pill-dot"></span>Needs review</span>
+          <span class="modal-source-label" id="alertModalSource">Entrance motion sensor</span>
+        </div>
+        <button type="button" class="modal-close-x" id="alertModalCloseX" aria-label="Close alert details">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <h1 id="alertModalTitle" class="modal-dialog-title">Motion detected at entrance</h1>
+
+      <dl class="modal-timestamp-grid">
+        <div class="modal-time-cell">
+          <dt>Day</dt>
+          <dd id="alertModalDay">Sunday</dd>
+        </div>
+        <div class="modal-time-cell">
+          <dt>Date</dt>
+          <dd id="alertModalDate">Dec 6, 2026</dd>
+        </div>
+        <div class="modal-time-cell">
+          <dt>Time</dt>
+          <dd id="alertModalTime">08:42 AM</dd>
+        </div>
+      </dl>
+
+      <div class="modal-detail-box">
+        <h2 class="modal-section-label">Incident details</h2>
+        <p id="alertModalDetail" class="modal-detail-text"></p>
+      </div>
+
+      <div class="modal-detail-box modal-action-note">
+        <h2 class="modal-section-label">Recommended action</h2>
+        <p id="alertModalAction" class="modal-detail-text"></p>
+      </div>
+
+      <form method="dialog" class="modal-dialog-footer">
+        <button type="button" class="btn-manage-devices" id="alertModalResolveBtn" hidden>Mark as resolved</button>
+        <button type="submit" class="btn-outline-sm modal-ok-btn" autofocus>Close</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>

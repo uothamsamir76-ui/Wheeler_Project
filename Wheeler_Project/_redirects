@@ -1,0 +1,14 @@
+# Netlify Redirects & Clean URLs
+/login                    /pages/auth/login.html                 200
+/login.html               /pages/auth/login.html                 200
+/signup                   /pages/auth/signup.html                200
+/signup.html              /pages/auth/signup.html                200
+/forgot-password          /pages/auth/forgot-password.html       200
+/forgot-password.html     /pages/auth/forgot-password.html       200
+/reset-password           /pages/auth/reset-password.html        200
+/reset-password.html      /pages/auth/reset-password.html        200
+/email-verification       /pages/auth/email-verification.html    200
+/email-verification.html  /pages/auth/email-verification.html    200
+/dashboard                /pages/dashboard.html                  200
+/dashboard.html           /pages/dashboard.html                  200
+/auth/login.html          /pages/auth/login.html                 200
